@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+import joblib  # <--- IMPORTANT: Needed to save the model
 from sklearn.model_selection import train_test_split
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import OneHotEncoder
@@ -13,30 +14,24 @@ print("📂 Loading data...")
 data = pd.read_csv('data/train.csv')
 
 # 2. SEPARATE FEATURES (X) AND TARGET (y)
-# We drop 'SalePrice' because it's what we want to predict
-# We drop 'Id' because it's just a number, not a house feature
 X = data.drop(['SalePrice', 'Id'], axis=1)
 y = data['SalePrice']
 
 # 3. IDENTIFY COLUMN TYPES
-# We need to treat numbers and text differently
 numerical_cols = X.select_dtypes(include=['int64', 'float64']).columns
 categorical_cols = X.select_dtypes(include=['object']).columns
 
-# 4. DEFINE PREPROCESSING STEPS (The "Cleaning Crew")
-
-# Strategy for Numerical Data: Fill missing values with the Median
+# 4. DEFINE PREPROCESSING STEPS
+# Numerical: Fill missing with median
 numerical_transformer = SimpleImputer(strategy='median')
 
-# Strategy for Categorical Data:
-# - Fill missing values with 'missing' (e.g., No Pool)
-# - Convert text to numbers using OneHotEncoder
+# Categorical: Fill missing with 'missing' & convert to numbers
 categorical_transformer = Pipeline(steps=[
     ('imputer', SimpleImputer(strategy='constant', fill_value='missing')),
     ('onehot', OneHotEncoder(handle_unknown='ignore', sparse_output=False))
 ])
 
-# Combine both strategies
+# Bundle preprocessing
 preprocessor = ColumnTransformer(
     transformers=[
         ('num', numerical_transformer, numerical_cols),
@@ -44,13 +39,12 @@ preprocessor = ColumnTransformer(
     ])
 
 # 5. DEFINE THE MODEL PIPELINE
-# The pipeline does: Preprocessing -> Training (Random Forest)
 model = Pipeline(steps=[
     ('preprocessor', preprocessor),
     ('regressor', RandomForestRegressor(n_estimators=100, random_state=42))
 ])
 
-# 6. SPLIT DATA (Train / Test)
+# 6. SPLIT DATA
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
 # 7. TRAIN THE MODEL
@@ -64,4 +58,8 @@ rmse = np.sqrt(mean_squared_error(y_test, predictions))
 
 print(f"\n--- 📊 RESULTS ---")
 print(f"📉 Root Mean Squared Error (RMSE): ${rmse:,.2f}")
-print("This means our predictions are off by this amount on average.")
+
+# 9. SAVE THE MODEL (Esta es la parte que te faltaba)
+print("\n💾 Saving model to 'house_price_model.pkl'...")
+joblib.dump(model, 'house_price_model.pkl')
+print("✅ Model saved! Ready for deployment.")
