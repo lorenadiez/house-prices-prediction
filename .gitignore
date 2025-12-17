@@ -1,0 +1,9 @@
+# Ignore data folders
+data/
+__pycache__/
+
+# Ignore system files
+.DS_Store
+
+# Optional: Ignore the model if it is too large (yours is lightweight)
+# *.pkl
